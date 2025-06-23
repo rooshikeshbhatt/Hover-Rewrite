@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Hover-Rewrite: Local Debugger</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      margin: 40px;
+      max-width: 700px;
+    }
+    textarea, input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 16px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    pre {
+      background: #f4f4f4;
+      padding: 10px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🔁 Hover-Rewrite (Local Debug)</h1>
+
+  <label for="original">Original Text:</label>
+  <textarea id="original" rows="5" placeholder="Paste your original text here..."></textarea>
+
+  <label for="instruction">Instruction:</label>
+  <input type="text" id="instruction" placeholder="E.g., Make it formal / simplify / more confident" />
+
+  <button onclick="rewriteText()">Rewrite</button>
+
+  <h2>✨ Rewritten Output:</h2>
+  <pre id="output">Your rewritten text will appear here...</pre>
+
+  <script>
+    async function rewriteText() {
+      const text = document.getElementById('original').value;
+      const instruction = document.getElementById('instruction').value;
+
+      const response = await fetch("http://localhost:5000/rewrite", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ instruction, text })
+      });
+
+      const data = await response.json();
+      document.getElementById('output').innerText = data.rewrite || "No rewrite generated.";
+    }
+  </script>
+
+</body>
+</html>
