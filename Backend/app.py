@@ -2,6 +2,10 @@ from flask import Flask, request, jsonify
 import google.generativeai as genai
 from dotenv import load_dotenv
 import os
+from flask_cors import CORS
+
+app = Flask(__name__)
+CORS(app)  # 👈 Add this line to enable all origins
 
 # Load .env file
 load_dotenv()
