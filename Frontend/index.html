@@ -47,7 +47,7 @@
       const text = document.getElementById('original').value;
       const instruction = document.getElementById('instruction').value;
 
-      const response = await fetch("http://localhost:5000/rewrite", {
+      const response = await fetch("http://localhost:8000/rewrite", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ instruction, text })
