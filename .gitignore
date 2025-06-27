@@ -125,6 +125,7 @@ celerybeat.pid
 env/
 venv/
 ENV/
+hover-rewrite/
 env.bak/
 venv.bak/
 
