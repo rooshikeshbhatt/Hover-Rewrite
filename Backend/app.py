@@ -33,10 +33,6 @@ logger = logging.getLogger("hover-rewrite")
 nlp = spacy.load("en_core_web_sm")
 
 def get_protected_spans(text: str) -> list[tuple[int,int]]:
-    """
-    Use spaCy to find PERSON, ORG, GPE entities and PROPN tokens,
-    return their (start_char, end_char) offsets so we skip them.
-    """
     doc = nlp(text)
     spans = []
     for ent in doc.ents:
@@ -52,22 +48,31 @@ tool = language_tool_python.LanguageTool("en-US")
 
 def clean_text(txt: str) -> str:
     """
-    Run LanguageTool on txt, but skip corrections overlapping spaCy-protected spans.
+    Run LanguageTool on txt, but skip corrections overlapping
+    spaCy-protected spans.
     """
     protected = get_protected_spans(txt)
     matches = tool.check(txt)
     for m in sorted(matches, key=lambda m: m.offset, reverse=True):
         start = m.offset
-        end   = m.offset + m.errorLength   # ← use errorLength, not length
-        # skip if overlap protected spans
+        end   = m.offset + m.errorLength
         if any(ps <= start < pe or ps < end <= pe for ps, pe in protected):
             continue
         if not m.replacements:
             continue
-        repl = m.replacements[0].value
+        repl = m.replacements[0]
         txt = txt[:start] + repl + txt[end:]
     return txt
 
+# ─── Ensure complete sentences ────────────────────────────────────────────────
+def finish_complete_sentence(txt: str) -> str:
+    """
+    If txt doesn’t end in . ? or !, cut back to the last full stop.
+    """
+    if not txt or txt[-1] in ".?!":
+        return txt
+    cut = max(txt.rfind("."), txt.rfind("!"), txt.rfind("?"))
+    return txt[:cut+1] if cut != -1 else txt
 
 # ─── Configure Gemini client ─────────────────────────────────────────────────
 client = genai.Client(api_key=API_KEY)
@@ -109,6 +114,7 @@ class RewriteResponse(BaseModel):
 # ─── Helpers ─────────────────────────────────────────────────────────────────
 SYSTEM_PROMPT = (
     "You are an expert editor—clear, concise, and engaging.\n"
+    "Match the original length (±10%) but never truncate a sentence; always end on a full sentence boundary.\n"
     "Only output the rewritten text; do not add any commentary.\n\n"
 )
 
@@ -147,6 +153,7 @@ async def rewrite(req: RewriteRequest, request: Request):
     )
     rewritten = resp.text()
     final = clean_text(rewritten)
+    final = finish_complete_sentence(final)
     elapsed = time.time() - start
     logger.info(f"{request.client.host} → {word_count} words rewritten in {elapsed:.2f}s")
 
@@ -173,11 +180,15 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
         config=config
     )
 
-    def gen():
+    async def full_stream():
+        out = ""
         for chunk in stream:
-            yield clean_text(chunk.text)
+            out += chunk.text
+        # now run grammar & sentence‐completion once
+        cleaned = clean_text(out)
+        yield finish_complete_sentence(cleaned)
 
-    return StreamingResponse(gen(), media_type="text/plain")
+    return StreamingResponse(full_stream(), media_type="text/plain")
 
 # ─── Run with Uvicorn ───────────────────────────────────────────────────────
 if __name__ == "__main__":
