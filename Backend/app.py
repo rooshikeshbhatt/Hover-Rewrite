@@ -2,13 +2,17 @@
 import os
 import time
 import logging
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
-import google.generativeai as genai
+
+from google import genai                                # ← new SDK
+from google.genai import types
 from dotenv import load_dotenv
 import language_tool_python
+
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from slowapi.middleware import SlowAPIMiddleware
@@ -24,9 +28,8 @@ if not API_KEY:
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("hover-rewrite")
 
-# ─── Configure Gemini model ─────────────────────────────────────────────────
-genai.configure(api_key=API_KEY)
-model = genai.GenerativeModel("gemini-2.0-flash-lite")
+# ─── Configure Gemini client ─────────────────────────────────────────────────
+client = genai.Client(api_key=API_KEY)
 
 # ─── FastAPI + Rate Limiter ─────────────────────────────────────────────────
 app = FastAPI(title="Hover-Rewrite API", version="1.0.0")
@@ -36,7 +39,10 @@ app.add_middleware(SlowAPIMiddleware)
 
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
-    return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Try again later."})
+    return JSONResponse(
+        status_code=429,
+        content={"detail": "Rate limit exceeded. Try again later."}
+    )
 
 # ─── CORS ────────────────────────────────────────────────────────────────────
 origins = (
@@ -84,7 +90,7 @@ def clean_text(txt: str) -> str:
 @limiter.limit("60/day")
 async def rewrite(req: RewriteRequest, request: Request):
     instr = req.instruction.strip()
-    txt = req.text.strip()
+    txt   = req.text.strip()
 
     # Validation
     if not instr:
@@ -102,10 +108,14 @@ async def rewrite(req: RewriteRequest, request: Request):
     word_count = len(cleaned.split())
     max_tokens = min(int(word_count * 1.1), 2048)
 
-    # Call Gemini
+    # Call Gemini via new SDK
     start = time.time()
-    resp = model.generate_content(prompt, max_output_tokens=max_tokens)
-    rewritten = resp.text
+    resp = client.models.generate_content(
+        model="gemini-2.0-flash-lite",
+        contents=prompt,
+        max_output_tokens=max_tokens
+    )
+    rewritten = resp.text()
 
     # Post-process
     final = clean_text(rewritten)
@@ -121,17 +131,30 @@ async def rewrite(req: RewriteRequest, request: Request):
 @limiter.limit("60/day")
 async def rewrite_stream(req: RewriteRequest, request: Request):
     instr = req.instruction.strip()
-    txt = req.text.strip()
+    txt   = req.text.strip()
     if not instr or not txt:
         raise HTTPException(400, "Instruction and text required")
 
+    # Pre-process
     cleaned = clean_text(txt)
+
+    # Prompt & length match
     prompt = make_prompt(instr, cleaned)
     word_count = len(cleaned.split())
     max_tokens = min(int(word_count * 1.1), 2048)
 
+    # build a config object instead of passing kwargs directly
+    config = types.GenerateContentConfig(max_output_tokens=max_tokens)
+    
+    # Streaming call via new SDK
+    stream = client.models.generate_content_stream(
+        model="gemini-2.0-flash-lite",
+        contents=prompt,
+        config=config
+    )
+
     def gen():
-        for chunk in model.generate_streaming(prompt, max_output_tokens=max_tokens):
+        for chunk in stream:
             yield clean_text(chunk.text)
 
     return StreamingResponse(gen(), media_type="text/plain")
@@ -140,4 +163,10 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
 if __name__ == "__main__":
     import uvicorn
     debug = os.getenv("FLASK_ENV", "development") == "development"
-    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", 8000)), reload=debug)
+    uvicorn.run(
+        "main:app",
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", 8000)),
+        reload=debug
+    )
+# ─── End of file ────────────────────────────────────────────────────────────────
