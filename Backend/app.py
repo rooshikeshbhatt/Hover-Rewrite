@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
 
-from google import genai                                # ← new SDK
+import spacy
+from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 import language_tool_python
@@ -27,6 +28,46 @@ if not API_KEY:
 # ─── Logging ─────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("hover-rewrite")
+
+# ─── spaCy for NER/PROPN protection ──────────────────────────────────────────
+nlp = spacy.load("en_core_web_sm")
+
+def get_protected_spans(text: str) -> list[tuple[int,int]]:
+    """
+    Use spaCy to find PERSON, ORG, GPE entities and PROPN tokens,
+    return their (start_char, end_char) offsets so we skip them.
+    """
+    doc = nlp(text)
+    spans = []
+    for ent in doc.ents:
+        if ent.label_ in ("PERSON", "ORG", "GPE"):
+            spans.append((ent.start_char, ent.end_char))
+    for tok in doc:
+        if tok.pos_ == "PROPN":
+            spans.append((tok.idx, tok.idx + len(tok.text)))
+    return spans
+
+# ─── Grammar/Spell Checker ───────────────────────────────────────────────────
+tool = language_tool_python.LanguageTool("en-US")
+
+def clean_text(txt: str) -> str:
+    """
+    Run LanguageTool on txt, but skip corrections overlapping spaCy-protected spans.
+    """
+    protected = get_protected_spans(txt)
+    matches = tool.check(txt)
+    for m in sorted(matches, key=lambda m: m.offset, reverse=True):
+        start = m.offset
+        end   = m.offset + m.errorLength   # ← use errorLength, not length
+        # skip if overlap protected spans
+        if any(ps <= start < pe or ps < end <= pe for ps, pe in protected):
+            continue
+        if not m.replacements:
+            continue
+        repl = m.replacements[0].value
+        txt = txt[:start] + repl + txt[end:]
+    return txt
+
 
 # ─── Configure Gemini client ─────────────────────────────────────────────────
 client = genai.Client(api_key=API_KEY)
@@ -57,9 +98,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ─── Grammar/Spell Checker ───────────────────────────────────────────────────
-tool = language_tool_python.LanguageTool("en-US")
-
 # ─── Schemas ─────────────────────────────────────────────────────────────────
 class RewriteRequest(BaseModel):
     instruction: str
@@ -82,9 +120,6 @@ def make_prompt(instruction: str, text: str) -> str:
         + "Rewritten Text:"
     )
 
-def clean_text(txt: str) -> str:
-    return tool.correct(txt)
-
 # ─── Synchronous Rewrite Endpoint ────────────────────────────────────────────
 @app.post("/rewrite", response_model=RewriteResponse)
 @limiter.limit("60/day")
@@ -92,7 +127,6 @@ async def rewrite(req: RewriteRequest, request: Request):
     instr = req.instruction.strip()
     txt   = req.text.strip()
 
-    # Validation
     if not instr:
         raise HTTPException(400, "Instruction is required")
     if not txt:
@@ -100,15 +134,11 @@ async def rewrite(req: RewriteRequest, request: Request):
     if len(txt) > 10_000:
         raise HTTPException(413, "Text too long (max 10,000 chars)")
 
-    # Pre-process
     cleaned = clean_text(txt)
-
-    # Prompt & length match
     prompt = make_prompt(instr, cleaned)
     word_count = len(cleaned.split())
     max_tokens = min(int(word_count * 1.1), 2048)
 
-    # Call Gemini via new SDK
     start = time.time()
     resp = client.models.generate_content(
         model="gemini-2.0-flash-lite",
@@ -116,11 +146,7 @@ async def rewrite(req: RewriteRequest, request: Request):
         max_output_tokens=max_tokens
     )
     rewritten = resp.text()
-
-    # Post-process
     final = clean_text(rewritten)
-
-    # Log
     elapsed = time.time() - start
     logger.info(f"{request.client.host} → {word_count} words rewritten in {elapsed:.2f}s")
 
@@ -135,18 +161,12 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
     if not instr or not txt:
         raise HTTPException(400, "Instruction and text required")
 
-    # Pre-process
     cleaned = clean_text(txt)
-
-    # Prompt & length match
     prompt = make_prompt(instr, cleaned)
     word_count = len(cleaned.split())
     max_tokens = min(int(word_count * 1.1), 2048)
 
-    # build a config object instead of passing kwargs directly
     config = types.GenerateContentConfig(max_output_tokens=max_tokens)
-    
-    # Streaming call via new SDK
     stream = client.models.generate_content_stream(
         model="gemini-2.0-flash-lite",
         contents=prompt,
