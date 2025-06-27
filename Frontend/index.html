@@ -2,60 +2,137 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Hover-Rewrite: Local Debugger</title>
+  <title>Hover-Rewrite: Live Debugger</title>
   <style>
     body {
       font-family: sans-serif;
-      margin: 40px;
+      margin: 2rem auto;
       max-width: 700px;
+      line-height: 1.5;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+    .group {
+      margin-bottom: 1rem;
+    }
+    label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 0.3rem;
     }
     textarea, input {
       width: 100%;
-      padding: 10px;
-      margin: 10px 0;
-      font-size: 16px;
+      padding: 0.6rem;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
     }
     button {
-      padding: 10px 20px;
-      font-size: 16px;
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      border: none;
+      border-radius: 4px;
+      background: #007bff;
+      color: white;
       cursor: pointer;
     }
+    button:disabled {
+      background: #999;
+      cursor: not-allowed;
+    }
+    #spinner {
+      margin-left: 1rem;
+      display: none;
+      font-size: 1rem;
+      vertical-align: middle;
+    }
     pre {
-      background: #f4f4f4;
-      padding: 10px;
+      background: #f9f9f9;
+      padding: 1rem;
+      border-radius: 4px;
       white-space: pre-wrap;
+      min-height: 4rem;
+      border: 1px solid #eee;
     }
   </style>
 </head>
 <body>
 
-  <h1>🔁 Hover-Rewrite (Local Debug)</h1>
+  <h1>🔁 Hover-Rewrite (Live)</h1>
 
-  <label for="original">Original Text:</label>
-  <textarea id="original" rows="5" placeholder="Paste your original text here..."></textarea>
+  <div class="group">
+    <label for="original">Original Text:</label>
+    <textarea id="original" rows="5" placeholder="Paste your text here…"></textarea>
+  </div>
 
-  <label for="instruction">Instruction:</label>
-  <input type="text" id="instruction" placeholder="E.g., Make it formal / simplify / more confident" />
+  <div class="group">
+    <label for="instruction">Instruction:</label>
+    <input id="instruction" type="text" placeholder="E.g. make it more concise, playful, formal…" />
+  </div>
 
-  <button onclick="rewriteText()">Rewrite</button>
+  <div class="group">
+    <button id="rewriteBtn">Rewrite</button>
+    <span id="spinner">⏳ Rewriting…</span>
+  </div>
 
-  <h2>✨ Rewritten Output:</h2>
-  <pre id="output">Your rewritten text will appear here...</pre>
+  <div class="group">
+    <label>✨ Rewritten Output:</label>
+    <pre id="output">Your rewritten text will appear here…</pre>
+  </div>
 
   <script>
-    async function rewriteText() {
-      const text = document.getElementById('original').value;
-      const instruction = document.getElementById('instruction').value;
+    const rewriteBtn = document.getElementById('rewriteBtn');
+    const spinner    = document.getElementById('spinner');
+    const output     = document.getElementById('output');
 
-      const response = await fetch("http://localhost:8000/rewrite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ instruction, text })
-      });
+    rewriteBtn.addEventListener('click', async () => {
+      const text        = document.getElementById('original').value.trim();
+      const instruction = document.getElementById('instruction').value.trim();
+      if (!text || !instruction) {
+        output.innerText = "Please provide both text and an instruction.";
+        return;
+      }
 
-      const data = await response.json();
-      document.getElementById('output').innerText = data.rewrite || "No rewrite generated.";
-    }
+      // UI feedback
+      rewriteBtn.disabled = true;
+      spinner.style.display = 'inline';
+      output.innerText = '';
+
+      try {
+        const res = await fetch("http://localhost:8000/rewrite/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ instruction, text })
+        });
+
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.detail || err.error || "Rewrite failed");
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let done = false;
+
+        while (!done) {
+          const { value, done: streamDone } = await reader.read();
+          done = streamDone;
+          if (value) {
+            output.innerText += decoder.decode(value);
+            // auto-scroll
+            output.scrollTop = output.scrollHeight;
+          }
+        }
+      } catch (e) {
+        output.innerText = `Error: ${e.message}`;
+      } finally {
+        rewriteBtn.disabled = false;
+        spinner.style.display = 'none';
+      }
+    });
   </script>
 
 </body>
