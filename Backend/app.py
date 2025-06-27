@@ -54,6 +54,9 @@ def clean_text(txt: str) -> str:
     protected = get_protected_spans(txt)
     matches = tool.check(txt)
     for m in sorted(matches, key=lambda m: m.offset, reverse=True):
+        # ── SKIP numeric‐formatting rules ─────────────────────────────────
+        if m.ruleId in ("COMMA_NUMBER_FORMAT", "DIGIT_GROUPING"):
+            continue
         start = m.offset
         end   = m.offset + m.errorLength
         if any(ps <= start < pe or ps < end <= pe for ps, pe in protected):
