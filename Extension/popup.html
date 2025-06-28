@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Hover-Rewrite</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="popup-container">
+    <h1>Hover-Rewrite</h1>
+    <textarea id="orig" rows="4" readonly></textarea>
+    <input id="instr" type="text" placeholder="Enter rewrite instruction…" />
+    <button id="goBtn">Rewrite</button>
+    <div id="spinner" class="spinner hidden"></div>
+    <div id="error" class="error hidden"></div>
+    <textarea id="result" rows="4" readonly class="hidden"></textarea>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
