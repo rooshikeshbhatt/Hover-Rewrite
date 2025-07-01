@@ -1,4 +1,4 @@
-# backend/main.py
+# backend/app.py
 
 import os
 import time
