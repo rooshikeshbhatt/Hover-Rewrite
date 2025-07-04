@@ -1,7 +1,6 @@
 # backend/app.py
 
 import os
-import time
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
