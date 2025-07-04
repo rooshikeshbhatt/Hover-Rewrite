@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from google import genai
 from google.genai import types
@@ -103,18 +104,26 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
     )
 
     async def full_stream():
-        # 1) accumulate entire stream
         out = ""
-        for chunk in stream:
-            out += chunk.text
 
-        # 2) snap to a complete sentence
+        # define a blocking collector
+        def collect():
+            nonlocal out
+            for chunk in stream:
+                out += chunk.text
+
+        # run that blocking loop off the event-loop
+        await run_in_threadpool(collect)
+
+        # now yield the single polished result
         yield finish_complete_sentence(out)
 
+    # ─── Streaming response ───────────────────────────────────────────────────────
     return StreamingResponse(full_stream(), media_type="text/plain")
+
 
 # ─── Run with Uvicorn ───────────────────────────────────────────────────────
 if __name__ == "__main__":
     import uvicorn
     debug = os.getenv("FLASK_ENV", "development") == "development"
-    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", 8000)), reload=debug)
+    uvicorn.run("app:app", host="0.0.0.0", port=int(os.getenv("PORT", 8000)), reload=debug)
