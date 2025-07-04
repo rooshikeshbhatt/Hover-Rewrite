@@ -27,6 +27,9 @@ if not API_KEY:
 # ─── Logging ─────────────────────────────────────────────────────────────────
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("hover-rewrite")
+# ─── Silence noisy libraries ─────────────────────────────────────────
+logging.getLogger("google_genai.models").setLevel(logging.WARNING)
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 # ─── Configure Gemini client ─────────────────────────────────────────────────
 client = genai.Client(api_key=API_KEY)
@@ -42,9 +45,12 @@ async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     return JSONResponse(status_code=429,
                         content={"detail": "Rate limit exceeded. Try again later."})
 
+# at top, grab once
+APP_ENV = os.getenv("APP_ENV", "development")
+
 # ─── CORS ────────────────────────────────────────────────────────────────────
 origins = (
-    ["*"] if os.getenv("FLASK_ENV", "development") == "development"
+    ["*"] if os.getenv("APP_ENV", "development") == "development"
     else os.getenv("ALLOWED_ORIGINS", "").split(",")
 )
 app.add_middleware(
