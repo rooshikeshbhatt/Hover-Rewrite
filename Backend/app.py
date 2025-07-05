@@ -99,7 +99,7 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
     # Build prompt & budget tokens to ±20% of original
     prompt     = make_prompt(instr, txt)
     word_count = len(txt.split())
-    max_tokens = min(int(word_count * 1.2), 2048)
+    max_tokens = min(int(len(txt) / 0.75), 1024)
 
     config = types.GenerateContentConfig(max_output_tokens=max_tokens)
     stream = client.models.generate_content_stream(
