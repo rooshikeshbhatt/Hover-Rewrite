@@ -33,7 +33,7 @@ goBtn.addEventListener("click", async () => {
   }
 
   try {
-    const resp = await fetch("http://localhost:8000/rewrite", {
+    const resp = await fetch("http://localhost:8000/rewrite/stream", {
       method: "POST",
       headers: {"Content-Type":"application/json"},
       body: JSON.stringify({ text, instruction })
