@@ -40,6 +40,10 @@ limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
 
+@app.get("/ping")
+async def ping():
+    return {"status": "ok", "message": "Hover-Rewrite backend is running"}
+
 @app.exception_handler(RateLimitExceeded)
 async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
     return JSONResponse(status_code=429,
@@ -93,8 +97,20 @@ def finish_complete_sentence(txt: str) -> str:
 async def rewrite_stream(req: RewriteRequest, request: Request):
     instr = req.instruction.strip()
     txt   = req.text.strip()
+    
+    # Input length validation
     if not instr or not txt:
-        raise HTTPException(400, "Instruction and text required")
+        raise HTTPException(400, "Instruction and text required.")
+    if len(instr) > 500:
+        raise HTTPException(
+            status_code=413,
+            detail="Instruction too long (max 500 characters)."
+        )
+    if len(txt) > 2000:
+        raise HTTPException(
+            status_code=413,
+            detail="Text too long (max 2000 characters)."
+        )
 
     # Build prompt & budget tokens to ±20% of original
     prompt     = make_prompt(instr, txt)
