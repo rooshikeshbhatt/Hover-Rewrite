@@ -106,10 +106,10 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
             status_code=413,
             detail="Instruction too long (max 500 characters)."
         )
-    if len(txt) > 2000:
+    if len(txt) > 15000:
         raise HTTPException(
             status_code=413,
-            detail="Text too long (max 2000 characters)."
+            detail="Text too long (max 15000 characters)."
         )
 
     # Build prompt & budget tokens to ±20% of original
