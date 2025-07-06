@@ -146,5 +146,5 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
 # ─── Run with Uvicorn ───────────────────────────────────────────────────────
 if __name__ == "__main__":
     import uvicorn
-    debug = os.getenv("FLASK_ENV", "development") == "development"
+    debug = os.getenv("APP_ENV", "development") == "development"
     uvicorn.run("app:app", host="0.0.0.0", port=int(os.getenv("PORT", 8000)), reload=debug)
