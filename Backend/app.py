@@ -72,9 +72,11 @@ class RewriteRequest(BaseModel):
 # ─── Prompt builder ──────────────────────────────────────────────────────────
 SYSTEM_PROMPT = (
     "You are an expert editor—clear, concise, and engaging.\n"
-    "Match the original length (+20%) but never truncate a sentence; always end on a full sentence boundary.\n"
+    "Match or slightly exceed the original length (up to +25%), but never truncate a sentence; always end on a full sentence boundary.\n"
+    "Preserve the original voice (first/second/third person) unless the instruction says to change it.\n"
     "Only output the rewritten text; do not add any commentary.\n\n"
 )
+
 
 def make_prompt(instruction: str, text: str) -> str:
     return (
@@ -93,7 +95,7 @@ def finish_complete_sentence(txt: str) -> str:
 
 # ─── Interactive streaming endpoint ─────────────────────────────────────────
 @app.post("/rewrite/stream")
-@limiter.limit("60/day")
+@limiter.limit("5/minute;20/day")
 async def rewrite_stream(req: RewriteRequest, request: Request):
     instr = req.instruction.strip()
     txt   = req.text.strip()
@@ -115,7 +117,9 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
     # Build prompt & budget tokens to ±20% of original
     prompt     = make_prompt(instr, txt)
     word_count = len(txt.split())
-    max_tokens = min(int(len(txt) / 0.75), 1024)
+    input_tokens_est = int(len(txt) / 0.75)
+    max_tokens = min(int(input_tokens_est * 1.25), 4000) # cap at 4000 tokens
+
 
     config = types.GenerateContentConfig(max_output_tokens=max_tokens)
     stream = client.models.generate_content_stream(
