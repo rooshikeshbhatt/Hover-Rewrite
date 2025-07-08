@@ -1,45 +1,105 @@
 let hrNextId = 0;
 let lastTargetId = null;
 
-// inject a “Rewrite” button next to each textarea / contenteditable
-function injectRewriteBtn(el) {
+function createModal() {
+  const modal = document.createElement('div');
+  modal.id = 'hr-modal';
+  modal.style.display = 'none';
+  modal.innerHTML = `
+    <div id="hr-modal-content">
+      <h2>Rewrite Text</h2>
+      <textarea id="hr-instruction" placeholder="Enter your instruction (e.g., make this more formal)"></textarea>
+      <button id="hr-rewrite-btn">Rewrite</button>
+      <button id="hr-close-btn">Close</button>
+      <div id="hr-output-container" style="display: none;">
+        <p><strong>Rewritten Text:</strong></p>
+        <pre id="hr-output"></pre>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  document.getElementById('hr-close-btn').addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+
+  document.getElementById('hr-rewrite-btn').addEventListener('click', async () => {
+    const instruction = document.getElementById('hr-instruction').value;
+    const outputContainer = document.getElementById('hr-output-container');
+    const outputEl = document.getElementById('hr-output');
+
+    outputContainer.style.display = 'block';
+    outputEl.textContent = 'Rewriting...';
+
+    const { hrText } = await chrome.storage.local.get('hrText');
+
+    try {
+      const response = await fetch('http://localhost:8000/rewrite/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction, text: hrText }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let fullText = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fullText += decoder.decode(value, { stream: true });
+        outputEl.textContent = fullText;
+      }
+
+      const tgt = document.querySelector(`[data-hr-target-id="${lastTargetId}"]`);
+      if (tgt) {
+        if (tgt.value !== undefined) tgt.value = fullText;
+        else tgt.innerText = fullText;
+        tgt.classList.add('hr-highlight');
+        setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
+      }
+
+    } catch (error) {
+      outputEl.textContent = `Error: ${error.message}`;
+    }
+  });
+
+  return modal;
+}
+
+let modal = null;
+
+function injectRewriteIcon(el) {
   if (el.dataset.hrInjected) return;
-  el.dataset.hrInjected = "true";
+  el.dataset.hrInjected = 'true';
 
   const id = `hr-tgt-${hrNextId++}`;
   el.dataset.hrTargetId = id;
 
-  const btn = document.createElement("button");
-  btn.innerText = "🖊 Rewrite";
-  btn.className = "hr-btn";
-  btn.onclick = () => {
+  const icon = document.createElement('div');
+  icon.className = 'hr-btn';
+  icon.innerHTML = '&#x270E;'; // Pencil icon
+  icon.onclick = () => {
     lastTargetId = id;
     const text = el.value ?? el.innerText;
     chrome.storage.local.set({ hrText: text, hrTargetId: id });
-    chrome.action.openPopup();
+    if (!modal) modal = createModal();
+    modal.style.display = 'flex';
   };
 
-  el.insertAdjacentElement("afterend", btn);
+  el.parentNode.style.position = 'relative';
+  el.parentNode.appendChild(icon);
 }
 
 function scanAndInject() {
-  document.querySelectorAll("textarea, [contenteditable='true']").forEach(injectRewriteBtn);
+  document.querySelectorAll('textarea, [contenteditable="true"]').forEach(injectRewriteIcon);
 }
 
-// handle applying the rewrite back into the page
-chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
-  if (msg.type === "apply_rewrite" && msg.rewrite && lastTargetId) {
-    const tgt = document.querySelector(`[data-hr-target-id="${lastTargetId}"]`);
-    if (!tgt) return;
-    if (tgt.value !== undefined) tgt.value = msg.rewrite;
-    else tgt.innerText = msg.rewrite;
-    // optional: brief highlight to signal update
-    tgt.classList.add("hr-highlight");
-    setTimeout(() => tgt.classList.remove("hr-highlight"), 800);
-  }
-});
-
-window.addEventListener("load", () => {
+window.addEventListener('load', () => {
   scanAndInject();
   new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });
 });

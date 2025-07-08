@@ -1,54 +1,55 @@
-const origEl = document.getElementById("orig");
-const instrEl = document.getElementById("instr");
-const goBtn   = document.getElementById("goBtn");
-const resultEl= document.getElementById("result");
-const spinner = document.getElementById("spinner");
-const errorEl = document.getElementById("error");
+document.addEventListener('DOMContentLoaded', () => {
+  const instructionEl = document.getElementById('instruction');
+  const rewriteBtn = document.getElementById('rewriteBtn');
+  const outputContainer = document.getElementById('output-container');
+  const outputEl = document.getElementById('output');
 
-function showSpinner(show) {
-  spinner.classList.toggle("hidden", !show);
-  goBtn.disabled = show;
-}
+  rewriteBtn.addEventListener('click', async () => {
+    const instruction = instructionEl.value.trim();
+    if (!instruction) {
+      // You might want to show a more user-friendly error here
+      return;
+    }
 
-function showError(msg) {
-  errorEl.innerText = msg;
-  errorEl.classList.remove("hidden");
-}
+    rewriteBtn.classList.add('loading');
+    outputContainer.style.display = 'none';
+    outputEl.textContent = '';
 
-chrome.storage.local.get(["hrText"], ({ hrText }) => {
-  origEl.value = hrText || "";
-});
+    try {
+      const { hrText } = await chrome.storage.local.get('hrText');
+      const response = await fetch('http://localhost:8000/rewrite/stream', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ instruction, text: hrText }),
+      });
 
-goBtn.addEventListener("click", async () => {
-  errorEl.classList.add("hidden");
-  resultEl.classList.add("hidden");
-  showSpinner(true);
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
 
-  const text = origEl.value.trim();
-  const instruction = instrEl.value.trim();
-  if (!instruction) {
-    showError("Instruction can’t be empty.");
-    showSpinner(false);
-    return;
-  }
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      outputContainer.style.display = 'block';
 
-  try {
-    const resp = await fetch("http://localhost:8000/rewrite/stream", {
-      method: "POST",
-      headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ text, instruction })
-    });
-    if (!resp.ok) throw new Error(`${resp.status} ${resp.statusText}`);
-    const { rewrite } = await resp.json();
-    resultEl.value = rewrite;
-    resultEl.classList.remove("hidden");
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        outputEl.textContent += decoder.decode(value, { stream: true });
+      }
 
-    // send to content script
-    const [tab] = await chrome.tabs.query({active:true, currentWindow:true});
-    chrome.tabs.sendMessage(tab.id, { type: "apply_rewrite", rewrite });
-  } catch (e) {
-    showError("Failed: " + e.message);
-  } finally {
-    showSpinner(false);
-  }
+      // Apply the rewrite to the original tab
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        chrome.tabs.sendMessage(tabs[0].id, {
+          type: 'apply_rewrite',
+          rewrite: outputEl.textContent,
+        });
+      });
+
+    } catch (error) {
+      outputContainer.style.display = 'block';
+      outputEl.textContent = `Error: ${error.message}`;
+    } finally {
+      rewriteBtn.classList.remove('loading');
+    }
+  });
 });
