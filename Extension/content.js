@@ -33,8 +33,10 @@ function createModal() {
 
     const { hrText } = await chrome.storage.local.get('hrText');
 
+    const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
+
     try {
-      const response = await fetch('http://localhost:8000/rewrite/stream', {
+      const response = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ instruction, text: hrText }),
@@ -102,4 +104,16 @@ function scanAndInject() {
 window.addEventListener('load', () => {
   scanAndInject();
   new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });
+});
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  if (request.type === 'apply_rewrite') {
+    const tgt = document.querySelector(`[data-hr-target-id="${lastTargetId}"]`);
+    if (tgt) {
+      if (tgt.value !== undefined) tgt.value = request.rewrite;
+      else tgt.innerText = request.rewrite;
+      tgt.classList.add('hr-highlight');
+      setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
+    }
+  }
 });

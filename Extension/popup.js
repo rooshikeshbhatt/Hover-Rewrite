@@ -17,7 +17,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const { hrText } = await chrome.storage.local.get('hrText');
-      const response = await fetch('http://localhost:8000/rewrite/stream', {
+      const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
+      const response = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ instruction, text: hrText }),
