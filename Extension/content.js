@@ -32,6 +32,11 @@ function createModal() {
     outputEl.textContent = 'Rewriting...';
 
     const { hrText } = await chrome.storage.local.get('hrText');
+    if (!hrText) {
+      outputContainer.style.display = 'block';
+      outputEl.textContent = 'No text found to rewrite. Please select some text on the page first.';
+      return;
+    }
 
     const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
 
@@ -66,6 +71,7 @@ function createModal() {
       }
 
     } catch (error) {
+      outputContainer.style.display = 'block';
       outputEl.textContent = `Error: ${error.message}`;
     }
   });
@@ -73,7 +79,7 @@ function createModal() {
   return modal;
 }
 
-let modal = null;
+let modal = createModal();
 
 function injectRewriteIcon(el) {
   if (el.dataset.hrInjected) return;
@@ -89,12 +95,21 @@ function injectRewriteIcon(el) {
     lastTargetId = id;
     const text = el.value ?? el.innerText;
     chrome.storage.local.set({ hrText: text, hrTargetId: id });
-    if (!modal) modal = createModal();
     modal.style.display = 'flex';
   };
 
-  el.parentNode.style.position = 'relative';
-  el.parentNode.appendChild(icon);
+  // Create a wrapper for the input/textarea and the icon
+  const wrapper = document.createElement('div');
+  wrapper.className = 'hr-input-wrapper';
+
+  // Insert the wrapper before the element
+  el.parentNode.insertBefore(wrapper, el);
+
+  // Move the element into the wrapper
+  wrapper.appendChild(el);
+
+  // Append the icon to the wrapper
+  wrapper.appendChild(icon);
 }
 
 function scanAndInject() {

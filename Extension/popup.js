@@ -7,7 +7,8 @@ document.addEventListener('DOMContentLoaded', () => {
   rewriteBtn.addEventListener('click', async () => {
     const instruction = instructionEl.value.trim();
     if (!instruction) {
-      // You might want to show a more user-friendly error here
+      outputContainer.style.display = 'block';
+      outputEl.textContent = 'Please enter an instruction.';
       return;
     }
 
@@ -17,6 +18,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const { hrText } = await chrome.storage.local.get('hrText');
+      if (!hrText) {
+        outputContainer.style.display = 'block';
+        outputEl.textContent = 'No text found to rewrite. Please select some text on the page first.';
+        rewriteBtn.classList.remove('loading');
+        return;
+      }
       const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
       const response = await fetch(backendUrl, {
         method: 'POST',

@@ -8,7 +8,7 @@ function saveOptions() {
   } catch (e) {
     status.textContent = 'Error: Invalid URL format.';
     status.style.color = 'red';
-    setTimeout(() => { status.textContent = ''; status.style.color = ''; }, 2000);
+    setTimeout(() => {     status.textContent = ''; }, 2000);
     return;
   }
 
