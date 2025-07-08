@@ -106,14 +106,25 @@ window.addEventListener('load', () => {
   new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });
 });
 
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.type === 'apply_rewrite') {
-    const tgt = document.querySelector(`[data-hr-target-id="${lastTargetId}"]`);
-    if (tgt) {
-      if (tgt.value !== undefined) tgt.value = request.rewrite;
-      else tgt.innerText = request.rewrite;
-      tgt.classList.add('hr-highlight');
-      setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
-    }
+chrome.runtime.onMessage.addListener((message) => {
+  if (message?.type !== 'apply_rewrite') return;
+
+  const applyRewrite = (id) => {
+    const tgt = document.querySelector(`[data-hr-target-id="${id}"]`);
+    if (!tgt) return;
+
+    if (tgt.value !== undefined) tgt.value = message.rewrite;
+    else tgt.innerText = message.rewrite;
+
+    tgt.classList.add('hr-highlight');
+    setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
+  };
+
+  if (lastTargetId) {
+    applyRewrite(lastTargetId);
+  } else {
+    chrome.storage.local.get('hrTargetId', ({ hrTargetId }) => {
+      if (hrTargetId) applyRewrite(hrTargetId);
+    });
   }
 });
