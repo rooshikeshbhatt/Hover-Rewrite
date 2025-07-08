@@ -1,6 +1,7 @@
 # backend/app.py
 
 import os
+import time
 import logging
 
 from fastapi import FastAPI, HTTPException, Request
@@ -97,6 +98,8 @@ def finish_complete_sentence(txt: str) -> str:
 @app.post("/rewrite/stream")
 @limiter.limit("5/minute;20/day")
 async def rewrite_stream(req: RewriteRequest, request: Request):
+    start_ts = time.time()
+    logger.info(f"→ [/rewrite/stream] start | instr_len={len(req.instruction)} txt_len={len(req.text)}")
     instr = req.instruction.strip()
     txt   = req.text.strip()
     
@@ -116,36 +119,55 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
 
     # Build prompt & budget tokens to ±20% of original
     prompt     = make_prompt(instr, txt)
-    word_count = len(txt.split())
     input_tokens_est = int(len(txt) / 0.75)
     max_tokens = min(int(input_tokens_est * 1.25), 4000) # cap at 4000 tokens
 
-
     config = types.GenerateContentConfig(max_output_tokens=max_tokens)
-    stream = client.models.generate_content_stream(
-        model="gemini-2.0-flash-lite",
-        contents=prompt,
-        config=config
-    )
 
-    async def full_stream():
-        out = ""
+    try:
+        # Attempt to stream from the model
+        stream = client.models.generate_content_stream(
+            model="gemini-2.0-flash-lite",
+            contents=prompt,
+            config=config
+        )
 
-        # define a blocking collector
-        def collect():
-            nonlocal out
-            for chunk in stream:
-                out += chunk.text
+        # ─── Streaming response ────────────────────────────────────────────────
+        async def full_stream_generator():
+            out = ""
 
-        # run that blocking loop off the event-loop
-        await run_in_threadpool(collect)
+            # define a blocking collector
+            def collect():
+                nonlocal out
+                try:
+                    for chunk in stream:
+                        if hasattr(chunk, "text") and chunk.text:
+                            out += chunk.text
+                except Exception as e:
+                    logger.exception("❌ Error while receiving chunks from Gemini")
+                    # This exception happens in a thread, can't raise HTTPException directly
+                    # The client will see a truncated response.
+                    out += "\n\n[ERROR: The model stream failed.]"
 
-        # now yield the single polished result
-        yield finish_complete_sentence(out)
 
-    # ─── Streaming response ───────────────────────────────────────────────────────
-    return StreamingResponse(full_stream(), media_type="text/plain")
+            # run that blocking loop off the event-loop
+            await run_in_threadpool(collect)
 
+            # now yield the single polished result
+            yield finish_complete_sentence(out)
+
+            # 📈 Log finish and elapsed time
+            elapsed = time.time() - start_ts
+            logger.info(f"← [/rewrite/stream] finish | {elapsed:.2f}s elapsed")
+
+        return StreamingResponse(full_stream_generator(), media_type="text/plain")
+
+    except Exception as e:
+        logger.exception("Failed to start model stream (Gemini)")
+        raise HTTPException(
+            status_code=503,
+            detail="Model backend error. Please try again."
+        )
 
 # ─── Run with Uvicorn ───────────────────────────────────────────────────────
 if __name__ == "__main__":
