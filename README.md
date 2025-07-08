@@ -79,7 +79,9 @@
 1. Open `chrome://extensions` in Chrome  
 2. Enable **Developer mode**  
 3. Click **Load unpacked** → select the `extension/` directory  
-4. Hover over any text field to see the Rewrite button  
+4. Hover over any text field to see the Rewrite button
+
+**Note:** The extension is configured to work with a local backend at `http://localhost:8000`. If you deploy the backend, you'll need to update the URL in `extension/popup.js`.  
 
 ---
 
@@ -90,7 +92,7 @@ hover-rewrite/
 ├── backend/
 │   ├── app.py               # FastAPI backend with /ping & /rewrite/stream
 │   ├── requirements.txt     # Python deps (fastapi, google-genai, slowapi, etc.)
-│   └── .env.example
+│   └── .env.example         # Example environment variables
 ├── frontend/
 │   └── index.html           # Static HTML preview + type-writer demo
 ├── extension/
@@ -99,7 +101,7 @@ hover-rewrite/
 │   ├── popup.html           # Small popup UI
 │   ├── popup.js             # Fetches backend & renders output
 │   └── style.css            # Minimal styling
-└── docs/
+└── Documentation/
     └── Phase1-MVP-ROADMAP.docx
 ```
 
