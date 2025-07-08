@@ -117,7 +117,7 @@ async def rewrite_stream(req: RewriteRequest, request: Request):
             detail="Text too long (max 15000 characters)."
         )
 
-    # Build prompt & budget tokens to ±20% of original
+    # Build prompt & budget tokens to ±25% of original
     prompt     = make_prompt(instr, txt)
     input_tokens_est = int(len(txt) / 0.75)
     max_tokens = min(int(input_tokens_est * 1.25), 4000) # cap at 4000 tokens

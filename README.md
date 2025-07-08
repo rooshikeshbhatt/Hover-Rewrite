@@ -1,33 +1,132 @@
 # Hover-Rewrite
 
-**Hover-Rewrite** is a lightning-fast, context-aware AI rewriting engine built for the way you write—anywhere. Just hover, choose a tone, and instantly transform your text. From emails to posts to docs, Hover-Rewrite helps you say it better, faster.
-
-## ✨ Features
-
-- ⚡ Real-time rewriting suggestions with zero interruption  
-- 🎯 Context-aware tone transformation (e.g., professional, friendly, casual, assertive)  
-- 🖱️ Minimalist UI activated by hover  
-- 🌍 Works across email clients, social platforms, and document editors  
-- 🛠️ Built for creators, professionals, and anyone who writes
-
-## 🚀 Roadmap Highlights
-
-- ✅ MVP with basic tone selection and rewrite  
-- 🔄 Custom model fine-tuning for deeper personalization  
-- 🧠 Local + cloud inference using high-performance LLM serving  
-- 📦 Extension and API for seamless integration into daily workflows
-
-## 📁 Repository Structure (Coming Soon)
-
-/client         # Hover-based UI extension  
-/server         # Backend rewrite engine  
-/model          # Fine-tuning and inference code  
-/docs           # Project overview and setup instructions  
-
-## 📄 License
-
-MIT License — feel free to use, contribute, or fork responsibly.
+**Hover-Rewrite** is a blazing-fast, context-aware AI rewriting engine for your browser. Just hover over any text input, choose or type an instruction, and watch your words transform in place—powered by Google Gemini 2.0 Flash Lite.
 
 ---
 
-Stay tuned for more updates as we build the future of intuitive, intelligent writing assistance.
+## 🚀 Features
+
+- ⚡ **Real-time streaming rewrites** via a FastAPI backend  
+- 🎯 **Free-form instructions & tone selection** (formal, casual, concise, etc.)  
+- 🖱️ **Minimal hover-activated UI** for any `<textarea>` or `contenteditable` field  
+- 🔄 **In-place replacement** with undo support  
+- 🛠️ **Web preview interface** (`frontend/index.html`) for prompt iteration  
+- 🔒 **Built-in rate-limiting & CORS** for local-dev security  
+
+---
+
+## 🔍 Demo
+
+1. **Web Preview**  
+   - Open `frontend/index.html` in your browser  
+   - Paste text → type an instruction → click **Rewrite**  
+   - See a type-writer animation of your rewritten text
+
+2. **Chrome Extension**  
+   - Load the `extension/` folder in Chrome’s **Developer Mode → Load unpacked**  
+   - Hover over any input, click the floating ✨ **Rewrite** button  
+   - Preview or replace your text without leaving the page  
+
+---
+
+## ⚙️ Installation & Setup
+
+### Prerequisites
+
+- Python 3.10+  
+- [Google Gemini API key](https://developers.generativeai.google/)  
+- (Optional) Node.js & npm if you plan to bundle or publish the extension  
+
+### Backend
+
+1. **Clone & enter the backend folder**  
+   ```bash
+   git clone https://github.com/your-org/hover-rewrite.git
+   cd hover-rewrite/backend
+   ```
+
+2. **Create a `.env` file** based on `.env.example`:  
+   ```dotenv
+   GEMINI_API_KEY=your_api_key_here
+   APP_ENV=development
+   PORT=8000
+   # In production, set ALLOWED_ORIGINS to a comma-separated list of your domains
+   ALLOWED_ORIGINS=
+   ```
+
+3. **Install dependencies & run**  
+   ```bash
+   python3 -m venv venv
+   source venv/bin/activate
+   pip install -r requirements.txt
+   uvicorn app:app --reload
+   ```
+
+4. **Health check** → `GET http://localhost:8000/ping`
+
+5. **Rewrite streaming endpoint** → `POST http://localhost:8000/rewrite/stream`  
+   - JSON body:  
+     ```json
+     { "instruction": "Make it more formal", "text": "Your original text…" }
+     ```
+
+### Frontend Preview
+
+- Simply open `frontend/index.html` in Chrome/Firefox and hit **Rewrite**.
+
+### Chrome Extension
+
+1. Open `chrome://extensions` in Chrome  
+2. Enable **Developer mode**  
+3. Click **Load unpacked** → select the `extension/` directory  
+4. Hover over any text field to see the Rewrite button  
+
+---
+
+## 🗂️ Project Structure
+
+```
+hover-rewrite/
+├── backend/
+│   ├── app.py               # FastAPI backend with /ping & /rewrite/stream
+│   ├── requirements.txt     # Python deps (fastapi, google-genai, slowapi, etc.)
+│   └── .env.example
+├── frontend/
+│   └── index.html           # Static HTML preview + type-writer demo
+├── extension/
+│   ├── manifest.json        # Chrome extension manifest
+│   ├── content.js           # Injects Rewrite button into pages
+│   ├── popup.html           # Small popup UI
+│   ├── popup.js             # Fetches backend & renders output
+│   └── style.css            # Minimal styling
+└── docs/
+    └── Phase1-MVP-ROADMAP.docx
+```
+
+---
+
+## 📈 Roadmap
+
+- **Phase 1 – MVP (✔️)**  
+  Backend streaming API, web preview, Chrome extension core, in-place replacement, error handling & basic UI polish.  
+- **Phase 2 – Fine-Tuning**  
+  QLoRA + DPO on an open-source model for deeper personalization.  
+- **Phase 3 – Local Testing**  
+  Swap out Gemini API for your fine-tuned local model; end-to-end QA.  
+- **Phase 4 – Cloud Scaling**  
+  Deploy on vLLM with A10G Spot instances (RunPod) for high-throughput inference.
+
+---
+
+## 🤝 Contributing
+
+1. Fork the repo  
+2. Create a feature branch (`git checkout -b feature/your-idea`)  
+3. Commit your changes & push  
+4. Open a Pull Request—PRs are welcome for bug fixes, features, and docs!
+
+---
+
+## 📄 License
+
+This project is released under the **MIT License**. See [LICENSE](LICENSE) for details.
