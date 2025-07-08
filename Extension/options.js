@@ -1,12 +1,30 @@
 function saveOptions() {
   const backendUrl = document.getElementById('backend-url').value;
+  const status = document.getElementById('status');
+
+  // Basic URL validation
+  try {
+    new URL(backendUrl);
+  } catch (e) {
+    status.textContent = 'Error: Invalid URL format.';
+    status.style.color = 'red';
+    setTimeout(() => { status.textContent = ''; status.style.color = ''; }, 2000);
+    return;
+  }
+
   chrome.storage.sync.set({
     backendUrl: backendUrl
   }, () => {
-    const status = document.getElementById('status');
-    status.textContent = 'Options saved.';
+    if (chrome.runtime.lastError) {
+      status.textContent = `Error saving options: ${chrome.runtime.lastError.message}`;
+      status.style.color = 'red';
+    } else {
+      status.textContent = 'Options saved.';
+      status.style.color = 'lightgreen';
+    }
     setTimeout(() => {
       status.textContent = '';
+      status.style.color = '';
     }, 750);
   });
 }

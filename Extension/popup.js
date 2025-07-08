@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (error) {
       outputContainer.style.display = 'block';
       outputEl.textContent = `Error: ${error.message}`;
+      console.error("Popup fetch error:", error);
     } finally {
       rewriteBtn.classList.remove('loading');
     }

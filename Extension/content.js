@@ -98,10 +98,12 @@ function injectRewriteIcon(el) {
 }
 
 function scanAndInject() {
-  document.querySelectorAll('textarea, [contenteditable="true"]').forEach(injectRewriteIcon);
+  document.querySelectorAll('input[type="text"], textarea, [contenteditable]:not([contenteditable="false"])').forEach(injectRewriteIcon);
 }
 
-window.addEventListener('load', () => {
+scanAndInject(); // Initial scan on script load
+
+window.addEventListener('DOMContentLoaded', () => {
   scanAndInject();
   new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });
 });
@@ -120,11 +122,7 @@ chrome.runtime.onMessage.addListener((message) => {
     setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
   };
 
-  if (lastTargetId) {
-    applyRewrite(lastTargetId);
-  } else {
-    chrome.storage.local.get('hrTargetId', ({ hrTargetId }) => {
-      if (hrTargetId) applyRewrite(hrTargetId);
-    });
-  }
+  chrome.storage.local.get('hrTargetId', ({ hrTargetId }) => {
+    if (hrTargetId) applyRewrite(hrTargetId);
+  });
 });
