@@ -1,121 +1,20 @@
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+/* content_style.css
+   Only styles injected into web pages: the ✎ button, highlight flash, and modal overlay */
 
-:root {
-  --primary-color: #00aaff;
-  --background-color: #1a1a1a;
-  --surface-color: #2a2a2a;
-  --text-color: #ffffff;
-  --placeholder-color: #888888;
-  --border-radius: 8px;
-  --transition-speed: 0.3s;
-}
-
-body {
-  font-family: 'Roboto', sans-serif;
-  background-color: var(--background-color);
-  color: var(--text-color);
-  margin: 0;
-  padding: 16px;
-  width: 350px;
-}
-
-.container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-h1 {
-  font-size: 20px;
-  font-weight: 700;
-  text-align: center;
-  color: var(--primary-color);
-  margin: 0;
-}
-
-textarea, input {
-  background-color: var(--surface-color);
-  color: var(--text-color);
-  border: 1px solid transparent;
-  border-radius: var(--border-radius);
-  padding: 12px;
-  font-size: 14px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
-}
-
-textarea:focus, input:focus {
-  outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(0, 170, 255, 0.3);
-}
-
-textarea::placeholder, input::placeholder {
-  color: var(--placeholder-color);
-}
-
-button {
-  background: linear-gradient(45deg, #00aaff, #0077cc);
-  color: white;
-  border: none;
-  border-radius: var(--border-radius);
-  padding: 12px;
-  font-size: 16px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background var(--transition-speed), transform var(--transition-speed);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-button:hover {
-  background: linear-gradient(45deg, #0099e6, #0066b3);
-  transform: translateY(-2px);
-}
-
-button:active {
-  transform: translateY(0);
-}
-
-button .loader {
-  width: 18px;
-  height: 18px;
-  border: 2px solid white;
-  border-top-color: transparent;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  display: none;
-}
-
-button.loading .loader {
-  display: block;
-}
-
-button.loading span {
-  display: none;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
+/* ——— Wrap each target field so we can position the button ——— */
 .hr-input-wrapper {
   position: relative;
-  display: block; /* Use block or adjust width if the wrapped element is block-level */
+  display: inline-block;
 }
 
+/* ——— The little ✎ icon ——— */
 .hr-btn {
   position: absolute;
-  top: 50%; /* Center vertically */
-  right: 5px; /* Adjust as needed */
-  transform: translateY(-50%); /* Adjust for vertical centering */
-  background-color: var(--primary-color);
-  color: white;
+  top: 50%;
+  right: 5px;
+  transform: translateY(-50%);
+  background-color: #00aaff;
+  color: #fff;
   border: none;
   border-radius: 50%;
   width: 24px;
@@ -124,39 +23,89 @@ button.loading span {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
-  transition: all var(--transition-speed);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
   z-index: 9999;
 }
 
 .hr-btn:hover {
-  background-color: #0099e6;
-  transform: scale(1.1);
+  transform: translateY(-50%) scale(1.1);
 }
 
+/* ——— Flash animation when rewrite is applied ——— */
 .hr-highlight {
-  transition: background-color 0.5s ease-in-out;
-  background-color: rgba(0, 170, 255, 0.1);
+  animation: highlightFlash 0.6s ease-in-out;
 }
 
+@keyframes highlightFlash {
+  from { background-color: #ffff99; }
+  to   { background-color: transparent; }
+}
+
+/* ——— Modal overlay covering the page ——— */
 #hr-modal {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0; /* top:0; right:0; bottom:0; left:0 */
   background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
+  display: none; /* shown via script */
   align-items: center;
   justify-content: center;
   z-index: 10000;
 }
 
+/* ——— Inner modal content box ——— */
 #hr-modal-content {
-  background-color: var(--surface-color);
+  background-color: #ffffff;
   padding: 24px;
-  border-radius: var(--border-radius);
+  border-radius: 8px;
   width: 400px;
   max-width: 90%;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+  box-sizing: border-box;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  font-family: sans-serif;
+}
+
+/* ——— Modal header and controls ——— */
+#hr-modal-content h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+#hr-modal-content textarea {
+  width: 100%;
+  box-sizing: border-box;
+  height: 80px;
+  margin-bottom: 12px;
+  padding: 8px;
+  font-size: 14px;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  resize: vertical;
+}
+
+#hr-modal-content button {
+  margin-right: 8px;
+  padding: 8px 14px;
+  font-size: 14px;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+#hr-rewrite-btn {
+  background-color: #00aaff;
+  color: #fff;
+}
+
+#hr-rewrite-btn:hover {
+  background-color: #008ecc;
+}
+
+#hr-close-btn {
+  background-color: #eee;
+  color: #333;
+}
+
+#hr-close-btn:hover {
+  background-color: #ddd;
 }
