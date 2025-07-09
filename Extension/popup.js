@@ -1,64 +1,59 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const instructionEl = document.getElementById('instruction');
-  const rewriteBtn = document.getElementById('rewriteBtn');
-  const outputContainer = document.getElementById('output-container');
-  const outputEl = document.getElementById('output');
+  const instrEl = document.getElementById('instruction');
+  const btn = document.getElementById('rewriteBtn');
+  const outC = document.getElementById('output-container');
+  const out  = document.getElementById('output');
 
-  rewriteBtn.addEventListener('click', async () => {
-    const instruction = instructionEl.value.trim();
-    if (!instruction) {
-      outputContainer.style.display = 'block';
-      outputEl.textContent = 'Please enter an instruction.';
-      return;
+  btn.addEventListener('click', async () => {
+    const instr = instrEl.value.trim();
+    if (!instr) return alert('Enter an instruction.');
+
+    btn.classList.add('loading');
+    outC.style.display = 'none';
+    out.textContent = '';
+
+    const { hrText } = await new Promise(r => chrome.storage.local.get('hrText', r));
+    if (!hrText) {
+      btn.classList.remove('loading');
+      return alert('Select text on page first.');
     }
 
-    rewriteBtn.classList.add('loading');
-    outputContainer.style.display = 'none';
-    outputEl.textContent = '';
+    const { backendUrl } = await new Promise(r =>
+      chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, r)
+    );
 
     try {
-      const { hrText } = await chrome.storage.local.get('hrText');
-      if (!hrText) {
-        outputContainer.style.display = 'block';
-        outputEl.textContent = 'No text found to rewrite. Please select some text on the page first.';
-        rewriteBtn.classList.remove('loading');
-        return;
-      }
-      const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
-      const response = await fetch(backendUrl, {
+      const res = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ instruction, text: hrText }),
+        body: JSON.stringify({ instruction: instr, text: hrText })
       });
+      if (!res.ok) throw new Error(res.status);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      outputContainer.style.display = 'block';
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let accumulated = '';
+      outC.style.display = 'block';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        outputEl.textContent += decoder.decode(value, { stream: true });
+        accumulated += dec.decode(value, { stream: true });
+        out.textContent = accumulated;
       }
 
-      // Apply the rewrite to the original tab
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        chrome.tabs.sendMessage(tabs[0].id, {
-          type: 'apply_rewrite',
-          rewrite: outputEl.textContent,
-        });
+      // send rewrite back to content script
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      chrome.tabs.sendMessage(tab.id, {
+        type: 'apply_rewrite',
+        rewrite: accumulated
       });
 
-    } catch (error) {
-      outputContainer.style.display = 'block';
-      outputEl.textContent = `Error: ${error.message}`;
-      console.error("Popup fetch error:", error);
+    } catch (err) {
+      console.error(err);
+      alert('Error: ' + err.message);
     } finally {
-      rewriteBtn.classList.remove('loading');
+      btn.classList.remove('loading');
     }
   });
 });

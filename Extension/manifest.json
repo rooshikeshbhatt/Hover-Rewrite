@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Hover-Rewrite",
   "version": "1.0.0",
-  "description": "Rewrite any text on any page using custom instructions and Gemini 2.0 Flash Lite.",
-  "permissions": ["scripting", "storage", "activeTab", "tabs"],
+  "description": "Rewrite any text on any page using custom instructions and your chosen backend.",
+  "permissions": ["storage", "activeTab", "tabs"],
   "host_permissions": ["<all_urls>"],
   "action": {
     "default_popup": "popup.html",
@@ -18,10 +18,10 @@
     {
       "matches": ["<all_urls>"],
       "js": ["content.js"],
-      "css": ["style.css"]
+      "css": ["content_style.css"]
     }
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'; connect-src http://localhost:8000 https://*;"
+    "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self' http: https:;"
   }
 }

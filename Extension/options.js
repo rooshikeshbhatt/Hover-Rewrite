@@ -1,38 +1,24 @@
 function saveOptions() {
-  const backendUrl = document.getElementById('backend-url').value;
+  const url = document.getElementById('backend-url').value.trim();
   const status = document.getElementById('status');
 
-  // Basic URL validation
   try {
-    new URL(backendUrl);
-  } catch (e) {
-    status.textContent = 'Error: Invalid URL format.';
+    new URL(url);
+  } catch {
+    status.textContent = 'Invalid URL.';
     status.style.color = 'red';
-    setTimeout(() => {     status.textContent = ''; }, 2000);
     return;
   }
 
-  chrome.storage.sync.set({
-    backendUrl: backendUrl
-  }, () => {
-    if (chrome.runtime.lastError) {
-      status.textContent = `Error saving options: ${chrome.runtime.lastError.message}`;
-      status.style.color = 'red';
-    } else {
-      status.textContent = 'Options saved.';
-      status.style.color = 'lightgreen';
-    }
-    setTimeout(() => {
-      status.textContent = '';
-      status.style.color = '';
-    }, 750);
+  chrome.storage.sync.set({ backendUrl: url }, () => {
+    status.textContent = 'Saved!';
+    status.style.color = 'green';
+    setTimeout(() => status.textContent = '', 1500);
   });
 }
 
 function restoreOptions() {
-  chrome.storage.sync.get({
-    backendUrl: 'http://localhost:8000/rewrite/stream'
-  }, (items) => {
+  chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, items => {
     document.getElementById('backend-url').value = items.backendUrl;
   });
 }

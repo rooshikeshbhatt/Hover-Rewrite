@@ -1,86 +1,77 @@
 let hrNextId = 0;
 let lastTargetId = null;
 
+// Create hidden modal once and append to body
 function createModal() {
   const modal = document.createElement('div');
   modal.id = 'hr-modal';
-  modal.style.display = 'none';
   modal.innerHTML = `
     <div id="hr-modal-content">
       <h2>Rewrite Text</h2>
-      <textarea id="hr-instruction" placeholder="Enter your instruction (e.g., make this more formal)"></textarea>
-      <button id="hr-rewrite-btn">Rewrite</button>
-      <button id="hr-close-btn">Close</button>
-      <div id="hr-output-container" style="display: none;">
-        <p><strong>Rewritten Text:</strong></p>
-        <pre id="hr-output"></pre>
+      <textarea id="hr-instruction" rows="3" placeholder="Enter instruction…"></textarea>
+      <div style="margin-top:8px">
+        <button id="hr-rewrite-btn">Rewrite</button>
+        <button id="hr-close-btn">Close</button>
       </div>
-    </div>
-  `;
+    </div>`;
+  modal.style.display = 'none';
   document.body.appendChild(modal);
 
-  document.getElementById('hr-close-btn').addEventListener('click', () => {
+  modal.querySelector('#hr-close-btn').addEventListener('click', () => {
     modal.style.display = 'none';
   });
 
-  document.getElementById('hr-rewrite-btn').addEventListener('click', async () => {
-    const instruction = document.getElementById('hr-instruction').value;
-    const outputContainer = document.getElementById('hr-output-container');
-    const outputEl = document.getElementById('hr-output');
+  modal.querySelector('#hr-rewrite-btn').addEventListener('click', async () => {
+    const instr = modal.querySelector('#hr-instruction').value.trim();
+    if (!instr) return alert('Please enter an instruction.');
 
-    outputContainer.style.display = 'block';
-    outputEl.textContent = 'Rewriting...';
+    // get the selected text & target ID
+    const { hrText, hrTargetId } = await new Promise(r =>
+      chrome.storage.local.get(['hrText','hrTargetId'], r)
+    );
 
-    const { hrText } = await chrome.storage.local.get('hrText');
-    if (!hrText) {
-      outputContainer.style.display = 'block';
-      outputEl.textContent = 'No text found to rewrite. Please select some text on the page first.';
-      return;
-    }
-
-    const { backendUrl } = await new Promise(resolve => chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, resolve));
+    const { backendUrl } = await new Promise(r =>
+      chrome.storage.sync.get({ backendUrl: 'http://localhost:8000/rewrite/stream' }, r)
+    );
 
     try {
-      const response = await fetch(backendUrl, {
+      const res = await fetch(backendUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ instruction, text: hrText }),
+        body: JSON.stringify({ instruction: instr, text: hrText })
       });
+      if (!res.ok) throw new Error(res.status);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      let fullText = '';
-
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let rewritten = '';
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        fullText += decoder.decode(value, { stream: true });
-        outputEl.textContent = fullText;
+        rewritten += dec.decode(value, { stream: true });
       }
 
-      const tgt = document.querySelector(`[data-hr-target-id="${lastTargetId}"]`);
+      // apply into page
+      const tgt = document.querySelector(`[data-hr-target-id="${hrTargetId}"]`);
       if (tgt) {
-        if (tgt.value !== undefined) tgt.value = fullText;
-        else tgt.innerText = fullText;
+        if ('value' in tgt) tgt.value = rewritten;
+        else tgt.innerText = rewritten;
         tgt.classList.add('hr-highlight');
         setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
       }
-
-    } catch (error) {
-      outputContainer.style.display = 'block';
-      outputEl.textContent = `Error: ${error.message}`;
+    } catch (err) {
+      console.error(err);
+      alert('Rewrite failed: ' + err.message);
+    } finally {
+      modal.style.display = 'none';
     }
   });
 
   return modal;
 }
+const modal = createModal();
 
-let modal = createModal();
-
+// Inject icon next to each input/textarea/contenteditable
 function injectRewriteIcon(el) {
   if (el.dataset.hrInjected) return;
   el.dataset.hrInjected = 'true';
@@ -88,56 +79,28 @@ function injectRewriteIcon(el) {
   const id = `hr-tgt-${hrNextId++}`;
   el.dataset.hrTargetId = id;
 
-  const icon = document.createElement('div');
-  icon.className = 'hr-btn';
-  icon.innerHTML = '&#x270E;'; // Pencil icon
-  icon.onclick = () => {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'hr-btn';
+  btn.textContent = '✎';
+  btn.onclick = async () => {
     lastTargetId = id;
-    const text = el.value ?? el.innerText;
-    chrome.storage.local.set({ hrText: text, hrTargetId: id });
+    const txt = el.value ?? el.innerText;
+    await new Promise(r => chrome.storage.local.set({ hrText: txt, hrTargetId: id }, r));
     modal.style.display = 'flex';
   };
 
-  // Create a wrapper for the input/textarea and the icon
-  const wrapper = document.createElement('div');
+  const wrapper = document.createElement('span');
   wrapper.className = 'hr-input-wrapper';
-
-  // Insert the wrapper before the element
   el.parentNode.insertBefore(wrapper, el);
-
-  // Move the element into the wrapper
   wrapper.appendChild(el);
-
-  // Append the icon to the wrapper
-  wrapper.appendChild(icon);
+  wrapper.appendChild(btn);
 }
 
+// scan and observe
 function scanAndInject() {
-  document.querySelectorAll('input[type="text"], textarea, [contenteditable]:not([contenteditable="false"])').forEach(injectRewriteIcon);
+  document.querySelectorAll('input[type="text"], textarea, [contenteditable]:not([contenteditable="false"])')
+    .forEach(injectRewriteIcon);
 }
-
-scanAndInject(); // Initial scan on script load
-
-window.addEventListener('DOMContentLoaded', () => {
-  scanAndInject();
-  new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });
-});
-
-chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type !== 'apply_rewrite') return;
-
-  const applyRewrite = (id) => {
-    const tgt = document.querySelector(`[data-hr-target-id="${id}"]`);
-    if (!tgt) return;
-
-    if (tgt.value !== undefined) tgt.value = message.rewrite;
-    else tgt.innerText = message.rewrite;
-
-    tgt.classList.add('hr-highlight');
-    setTimeout(() => tgt.classList.remove('hr-highlight'), 800);
-  };
-
-  chrome.storage.local.get('hrTargetId', ({ hrTargetId }) => {
-    if (hrTargetId) applyRewrite(hrTargetId);
-  });
-});
+scanAndInject();
+new MutationObserver(scanAndInject).observe(document.body, { childList: true, subtree: true });

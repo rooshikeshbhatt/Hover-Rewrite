@@ -1,17 +1,18 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Hover Rewrite Options</title>
+  <meta charset="UTF-8">
+  <title>Hover-Rewrite Options</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>Hover Rewrite Options</h1>
-  <div>
-    <label for="backend-url">Backend URL:</label>
-    <input type="text" id="backend-url" size="50">
-  </div>
+  <h1>Options</h1>
+  <label>
+    Backend URL:
+    <input type="url" id="backend-url" placeholder="https://your.api/rewrite/stream">
+  </label>
   <button id="save">Save</button>
-  <div id="status"></div>
+  <div id="status" style="margin-top:8px"></div>
   <script src="options.js"></script>
 </body>
 </html>
