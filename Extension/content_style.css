@@ -1,13 +1,7 @@
-/* wrap each target field */
-.hr-input-wrapper {
-  position: relative;
-}
+/* content_style.css */
 
-/* the ✎ toggle */
+/* Overlay “✎” button */
 .hr-btn {
-  position: absolute;
-  top: 4px;
-  right: 4px;
   background: #00aaff;
   color: #fff;
   border: none;
@@ -15,51 +9,53 @@
   padding: 2px 6px;
   font-size: 12px;
   cursor: pointer;
+  position: absolute;
   z-index: 9999;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
 }
 
-/* modal backdrop */
-#hr-modal {
+/* Instruction pop-over (fixed) */
+#hr-popover {
   display: none;
   position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,0.5);
-  align-items: center;
-  justify-content: center;
   z-index: 100000;
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  transform-origin: top left;
 }
 
-/* modal box */
-#hr-modal-content {
-  background: #fff;
-  padding: 16px;
-  border-radius: 8px;
-  width: 300px;
-  box-sizing: border-box;
-  font-family: sans-serif;
+/* Pop-in animation */
+.pop-in {
+  animation: popIn 0.18s ease-out forwards;
 }
-#hr-modal-content h2 {
-  margin: 0 0 8px;
-  font-size: 16px;
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
 }
-#hr-modal-content textarea {
-  width: 100%;
-  box-sizing: border-box;
-  margin-bottom: 8px;
-  padding: 6px;
-  resize: vertical;
-}
-#hr-modal-content button {
-  margin-left: 8px;
-  padding: 6px 12px;
+
+/* The textarea in the pop-over */
+#hr-instruction {
+  width: 200px;
+  height: 60px;
+  padding: 8px;
   border: none;
-  border-radius: 4px;
-  cursor: pointer;
+  outline: none;
+  resize: none;
+  font-size: 14px;
+  box-sizing: border-box;
+  font-family: inherit;
 }
+
+/* The “Rewrite” button */
 #hr-go {
   background: #00aaff;
   color: white;
-}
-#hr-cancel {
-  background: #eee;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 14px;
 }

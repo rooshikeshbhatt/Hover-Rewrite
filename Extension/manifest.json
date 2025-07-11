@@ -2,17 +2,35 @@
   "manifest_version": 3,
   "name": "Hover-Rewrite",
   "version": "1.0.0",
-  "description": "In-page AI rewriting powered by your Hover-Rewrite backend",
-  "permissions": ["storage"],
-  "host_permissions": ["http://localhost:8000/*"],
+  "description": "In-page AI rewriting powered by your Hover-Rewrite backend.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://localhost:8000/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
   "action": {
-    "default_popup": "popup.html"
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
       "js": ["content.js"],
       "css": ["content_style.css"]
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["injected.js"],
+      "matches": ["<all_urls>"]
     }
   ]
 }
