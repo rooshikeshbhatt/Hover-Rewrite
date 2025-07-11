@@ -1,111 +1,65 @@
-/* content_style.css
-   Only styles injected into web pages: the ✎ button, highlight flash, and modal overlay */
-
-/* ——— Wrap each target field so we can position the button ——— */
+/* wrap each target field */
 .hr-input-wrapper {
   position: relative;
-  display: inline-block;
 }
 
-/* ——— The little ✎ icon ——— */
+/* the ✎ toggle */
 .hr-btn {
   position: absolute;
-  top: 50%;
-  right: 5px;
-  transform: translateY(-50%);
-  background-color: #00aaff;
+  top: 4px;
+  right: 4px;
+  background: #00aaff;
   color: #fff;
   border: none;
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 12px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease;
   z-index: 9999;
 }
 
-.hr-btn:hover {
-  transform: translateY(-50%) scale(1.1);
-}
-
-/* ——— Flash animation when rewrite is applied ——— */
-.hr-highlight {
-  animation: highlightFlash 0.6s ease-in-out;
-}
-
-@keyframes highlightFlash {
-  from { background-color: #ffff99; }
-  to   { background-color: transparent; }
-}
-
-/* ——— Modal overlay covering the page ——— */
+/* modal backdrop */
 #hr-modal {
+  display: none;
   position: fixed;
-  inset: 0; /* top:0; right:0; bottom:0; left:0 */
-  background-color: rgba(0, 0, 0, 0.5);
-  display: none; /* shown via script */
+  inset: 0;
+  background: rgba(0,0,0,0.5);
   align-items: center;
   justify-content: center;
-  z-index: 10000;
+  z-index: 100000;
 }
 
-/* ——— Inner modal content box ——— */
+/* modal box */
 #hr-modal-content {
-  background-color: #ffffff;
-  padding: 24px;
+  background: #fff;
+  padding: 16px;
   border-radius: 8px;
-  width: 400px;
-  max-width: 90%;
+  width: 300px;
   box-sizing: border-box;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   font-family: sans-serif;
 }
-
-/* ——— Modal header and controls ——— */
 #hr-modal-content h2 {
-  margin: 0 0 12px;
-  font-size: 18px;
+  margin: 0 0 8px;
+  font-size: 16px;
 }
-
 #hr-modal-content textarea {
   width: 100%;
   box-sizing: border-box;
-  height: 80px;
-  margin-bottom: 12px;
-  padding: 8px;
-  font-size: 14px;
-  border: 1px solid #ccc;
-  border-radius: 4px;
+  margin-bottom: 8px;
+  padding: 6px;
   resize: vertical;
 }
-
 #hr-modal-content button {
-  margin-right: 8px;
-  padding: 8px 14px;
-  font-size: 14px;
+  margin-left: 8px;
+  padding: 6px 12px;
   border: none;
   border-radius: 4px;
   cursor: pointer;
 }
-
-#hr-rewrite-btn {
-  background-color: #00aaff;
-  color: #fff;
+#hr-go {
+  background: #00aaff;
+  color: white;
 }
-
-#hr-rewrite-btn:hover {
-  background-color: #008ecc;
-}
-
-#hr-close-btn {
-  background-color: #eee;
-  color: #333;
-}
-
-#hr-close-btn:hover {
-  background-color: #ddd;
+#hr-cancel {
+  background: #eee;
 }
