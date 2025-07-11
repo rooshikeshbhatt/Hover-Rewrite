@@ -10,6 +10,7 @@
   let backendUrl = 'http://localhost:8000/rewrite/stream';
   let observer, currentField = null;
   const buttons = new Map();
+  let animationFrameId; // <- NEW
 
   chrome.storage.sync.get({ enabled: false, backendUrl }, prefs => {
     enabled = prefs.enabled;
@@ -75,9 +76,11 @@
     observer.observe(document.body, { childList: true, subtree: true });
     window.addEventListener('scroll', updateButtons);
     window.addEventListener('resize', updateButtons);
+    watchPositions(); // <- NEW
   }
 
   function teardown() {
+    cancelAnimationFrame(animationFrameId); // <- NEW
     observer?.disconnect();
     window.removeEventListener('scroll', updateButtons);
     window.removeEventListener('resize', updateButtons);
@@ -112,20 +115,34 @@
   function attachButton(field) {
     const btn = document.createElement('button');
     btn.className = 'hr-btn';
-    btn.textContent = '✎';
+    btn.innerHTML = `
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="white">
+        <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>
+      </svg>
+    `;
 
     Object.assign(btn.style, {
       position: 'absolute',
       zIndex: 9999,
-      padding: '4px 6px',
-      fontSize: '12px',
-      background: '#00aaff',
-      color: '#fff',
+      width: '32px',
+      height: '32px',
+      backgroundColor: '#00aaff',
       border: 'none',
-      borderRadius: '4px',
+      borderRadius: '50%',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       cursor: 'pointer',
-      boxShadow: '0 1px 4px rgba(0,0,0,0.3)',
-      transition: 'opacity 0.2s',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.25)',
+      opacity: '0',
+      transition: 'opacity 0.3s ease, transform 0.2s ease',
+    });
+
+    btn.addEventListener('mouseenter', () => {
+      btn.style.transform = 'scale(1.1)';
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = 'scale(1)';
     });
 
     document.body.appendChild(btn);
@@ -133,12 +150,14 @@
 
     function update() {
       const r = field.getBoundingClientRect();
-      btn.style.top = `${window.scrollY + r.bottom - 30}px`;
-      btn.style.left = `${window.scrollX + r.right - 30}px`;
+      btn.style.top = `${window.scrollY + r.bottom - 26}px`;
+      btn.style.left = `${window.scrollX + r.right - 26}px`;
+      btn.style.opacity = '1';
     }
 
     update();
     btn._updatePosition = update;
+    btn._lastRect = {}; // <- NEW
 
     btn.addEventListener('click', e => {
       e.preventDefault();
@@ -155,7 +174,18 @@
     });
   }
 
-  // 7) Pop-over
+  // 🆕 7) Live position tracking (Grammarly-like)
+  function watchPositions() {
+  buttons.forEach((btn, field) => {
+    if (typeof btn._updatePosition === 'function') {
+      btn._updatePosition(); // Always update regardless of movement
+    }
+  });
+  animationFrameId = requestAnimationFrame(watchPositions);
+}
+
+
+  // 8) Pop-over
   function showPopover(btn) {
     const b = btn.getBoundingClientRect();
     pop.style.position = 'fixed';
