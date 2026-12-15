@@ -10,7 +10,7 @@
 - 🎯 **Free-form instructions & tone selection** (formal, casual, concise, etc.)  
 - 🖱️ **Minimal hover-activated UI** for any `<textarea>` or `contenteditable` field  
 - 🔄 **In-place replacement** with undo support  
-- 🛠️ **Web preview interface** (`frontend/index.html`) for prompt iteration  
+- 🛠️ **Web preview interface** (`Frontend/index.html`) for prompt iteration  
 - 🔒 **Built-in rate-limiting & CORS** for local-dev security  
 
 ---
@@ -18,12 +18,12 @@
 ## 🔍 Demo
 
 1. **Web Preview**  
-   - Open `frontend/index.html` in your browser  
+   - Open `Frontend/index.html` in your browser  
    - Paste text → type an instruction → click **Rewrite**  
    - See a type-writer animation of your rewritten text
 
 2. **Chrome Extension**  
-   - Load the `extension/` folder in Chrome’s **Developer Mode → Load unpacked**  
+   - Load the `Extension/` folder in Chrome’s **Developer Mode → Load unpacked**  
    - Hover over any input, click the floating ✨ **Rewrite** button  
    - Preview or replace your text without leaving the page  
 
@@ -41,8 +41,8 @@
 
 1. **Clone & enter the backend folder**  
    ```bash
-   git clone https://github.com/your-org/hover-rewrite.git
-   cd hover-rewrite/backend
+   git clone https://github.com/rooshikeshbhatt/Hover-Rewrite.git
+   cd Hover-Rewrite/Backend
    ```
 
 2. **Create a `.env` file** based on `.env.example`:  
@@ -72,30 +72,30 @@
 
 ### Frontend Preview
 
-- Simply open `frontend/index.html` in Chrome/Firefox and hit **Rewrite**.
+- Simply open `Frontend/index.html` in Chrome/Firefox and hit **Rewrite**.
 
 ### Chrome Extension
 
 1. Open `chrome://extensions` in Chrome  
 2. Enable **Developer mode**  
-3. Click **Load unpacked** → select the `extension/` directory  
+3. Click **Load unpacked** → select the `Extension/` directory  
 4. Hover over any text field to see the Rewrite button
 
-**Note:** The extension is configured to work with a local backend at `http://localhost:8000`. If you deploy the backend, you'll need to update the URL in `extension/popup.js`.  
+**Note:** The extension is configured to work with a local backend at `http://localhost:8000`. If you deploy the backend, you'll need to update the URL in `Extension/content.js`.  
 
 ---
 
 ## 🗂️ Project Structure
 
 ```
-hover-rewrite/
-├── backend/
+Hover-Rewrite/
+├── Backend/
 │   ├── app.py               # FastAPI backend with /ping & /rewrite/stream
 │   ├── requirements.txt     # Python deps (fastapi, google-genai, slowapi, etc.)
 │   └── .env.example         # Example environment variables
-├── frontend/
+├── Frontend/
 │   └── index.html           # Static HTML preview + type-writer demo
-├── extension/
+├── Extension/
 │   ├── manifest.json        # Chrome extension manifest
 │   ├── content.js           # Injects Rewrite button into pages
 │   ├── popup.html           # Small popup UI
